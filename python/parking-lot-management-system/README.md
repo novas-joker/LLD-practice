@@ -618,21 +618,22 @@ classDiagram
 ### 4. Combined UML — Steps 1–9
 
 ```mermaid
+
 classDiagram
     class ParkingLot {
         -str name
-        -List~ParkingFloor~ floors
-        +addFloor(floor: ParkingFloor) void
-        +findAvailableSpot() Optional~ParkingSpot~
-        +getFloors() List~ParkingFloor~
+        -List floors
+        +addFloor(floor) void
+        +findAvailableSpot() ParkingSpot
+        +getFloors() List
     }
 
     class ParkingFloor {
         -int floorNumber
-        -List~ParkingSpot~ parkingSpots
-        +addSpot(spot: ParkingSpot) void
-        +findAvailableSpot() Optional~ParkingSpot~
-        +getSpots() List~ParkingSpot~
+        -List parkingSpots
+        +addSpot(spot) void
+        +findAvailableSpot() ParkingSpot
+        +getSpots() List
     }
 
     class ParkingSpot {
@@ -653,7 +654,7 @@ classDiagram
         -Vehicle vehicle
         -ParkingSpot parkingSpot
         -datetime entryTime
-        -Optional~datetime~ exitTime
+        -datetime exitTime
         +closeSession() void
         +isActive() bool
     }
@@ -666,17 +667,17 @@ classDiagram
 
     class FeeCalculator {
         -Decimal hourlyRate
-        +calculateFee(session: ParkingSession) Decimal
+        +calculateFee(session) Decimal
     }
 
     class ParkingManagementService {
         -ParkingLot parkingLot
-        -List~ParkingSession~ activeSessions
-        -List~ParkingTicket~ tickets
+        -List activeSessions
+        -List tickets
         -FeeCalculator feeCalculator
-        +parkVehicle(vehicle: Vehicle) ParkingTicket
-        +hasActiveSession(vehicle: Vehicle) bool
-        +exitVehicle(ticketId: str) Decimal
+        +parkVehicle(vehicle) ParkingTicket
+        +hasActiveSession(vehicle) bool
+        +exitVehicle(ticketId) Decimal
     }
 
     ParkingLot "1" *-- "1..*" ParkingFloor : contains
@@ -686,8 +687,8 @@ classDiagram
     ParkingTicket "1" --> "1" ParkingSession : identifies
     FeeCalculator ..> ParkingSession : reads duration
     ParkingManagementService --> ParkingLot : uses
-    ParkingManagementService o-- ParkingSession : tracks active sessions
-    ParkingManagementService o-- ParkingTicket : stores issued tickets
+    ParkingManagementService o-- ParkingSession : tracks
+    ParkingManagementService o-- ParkingTicket : stores
     ParkingManagementService --> FeeCalculator : uses
-    ParkingManagementService --> ParkingSpot : releases spot
+    ParkingManagementService --> ParkingSpot : releases
 ```
