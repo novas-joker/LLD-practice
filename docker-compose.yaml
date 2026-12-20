@@ -1,0 +1,62 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: parking-lot-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: parking_lot_db
+      POSTGRES_USER: parking_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "5434:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parking_admin -d parking_lot_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./python/parking-lot-management-system/backend
+      dockerfile: Dockerfile
+
+    container_name: parking-lot-backend
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://parking_admin:${POSTGRES_PASSWORD}@postgres:5432/parking_lot_db
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./python/parking-lot-management-system/frontend
+      dockerfile: Dockerfile
+
+    container_name: parking-lot-frontend
+    restart: unless-stopped
+
+    ports:
+      - "3000:3000"
+
+    environment:
+      BACKEND_URL: http://backend:8000
+
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  postgres_data:
