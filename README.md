@@ -18,7 +18,7 @@ The README inside each project is the source of truth for that project's require
 
 | Project | Description | Status |
 |---|---|---|
-| [Parking Lot Management System](./parking-lot-management-system/README.md) | Interview-level parking lot design with vehicle entry, spot allocation, tickets, fee calculation, and spot release. | Requirements documented; UML in progress |
+| [Parking Lot Management System](./python/parking-lot-management-system/README.md) | Interview-level parking lot design with vehicle entry, spot allocation, tickets, fee calculation, and spot release. | Requirements documented; UML in progress |
 
 ## Working Principles
 
