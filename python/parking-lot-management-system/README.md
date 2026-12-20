@@ -372,8 +372,6 @@ classDiagram
     ParkingSession "0..*" --> "1" ParkingSpot : uses
     ParkingTicket "1" --> "1" ParkingSession : identifies
 ```
-# Parking Lot Management System — UML Design Steps 7–9
-
 ## Step 7 — FeeCalculator
 
 ### 1. Responsibility
