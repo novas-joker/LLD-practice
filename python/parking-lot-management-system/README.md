@@ -208,4 +208,85 @@ classDiagram
     ParkingLot "1" *-- "1..*" ParkingFloor : contains
     ParkingFloor "1" *-- "0..*" ParkingSpot : contains
 ```
+## Step 5 — ParkingSession
+
+### Responsibility
+
+`ParkingSession` represents one complete parking visit of a vehicle. It connects the vehicle with the parking spot allocated for that visit and records when the session starts and ends.
+
+### Design decisions
+
+- One parking session is associated with exactly one `Vehicle`.
+- One parking session uses exactly one `ParkingSpot`.
+- `sessionId` uniquely identifies the parking session.
+- `entryTime` records when the parking session begins.
+- `exitTime` is optional and is initially `None`.
+- `closeSession()` records the exit time and closes the session.
+- A closed session cannot be closed again.
+- A vehicle cannot have more than one active parking session.
+- `ParkingSession` does not calculate parking fees.
+
+### Individual UML — ParkingSession
+
+```mermaid
+classDiagram
+    class ParkingSession {
+        -int sessionId
+        -Vehicle vehicle
+        -ParkingSpot parkingSpot
+        -datetime entryTime
+        -Optional~datetime~ exitTime
+        +closeSession() void
+        +isActive() bool
+    }
+```
+
+### Combined UML — Steps 1–5
+
+```mermaid
+classDiagram
+    class ParkingLot {
+        -str name
+        -List~ParkingFloor~ floors
+        +addFloor(floor: ParkingFloor) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getFloors() List~ParkingFloor~
+    }
+
+    class ParkingFloor {
+        -int floorNumber
+        -List~ParkingSpot~ parkingSpots
+        +addSpot(spot: ParkingSpot) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getSpots() List~ParkingSpot~
+    }
+
+    class ParkingSpot {
+        -int spotId
+        -bool isOccupied
+        +occupy() void
+        +release() void
+        +isAvailable() bool
+    }
+
+    class Vehicle {
+        -str registrationNumber
+        +getRegistrationNumber() str
+    }
+
+    class ParkingSession {
+        -int sessionId
+        -Vehicle vehicle
+        -ParkingSpot parkingSpot
+        -datetime entryTime
+        -Optional~datetime~ exitTime
+        +closeSession() void
+        +isActive() bool
+    }
+
+    ParkingLot "1" *-- "1..*" ParkingFloor : contains
+    ParkingFloor "1" *-- "0..*" ParkingSpot : contains
+    ParkingSession "0..*" --> "1" Vehicle : tracks
+    ParkingSession "0..*" --> "1" ParkingSpot : uses
+```
 
