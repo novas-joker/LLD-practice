@@ -1,0 +1,18 @@
+# Parking Lot prototype - initial development dependencies
+# Recommended Python version: 3.12
+
+# API framework and local ASGI server
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.34,<1.0
+
+# Testing
+pytest>=8.3,<10.0
+httpx>=0.28,<1.0
+
+# Formatting and linting
+ruff>=0.11,<1.0
+
+# Database packages (will be used in the persistence phase)
+sqlalchemy>=2.0,<3.0
+psycopg[binary]>=3.2,<4.0
+alembic>=1.14,<2.0
