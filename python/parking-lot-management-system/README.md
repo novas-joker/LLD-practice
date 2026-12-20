@@ -290,3 +290,404 @@ classDiagram
     ParkingSession "0..*" --> "1" ParkingSpot : uses
 ```
 
+## Step 6 — ParkingTicket
+
+### Responsibility
+
+`ParkingTicket` represents the ticket issued to a vehicle when it enters the parking lot. It identifies the parking session associated with that visit.
+
+### Design decisions
+
+- Each parking ticket is associated with exactly one `ParkingSession`.
+- Each parking session receives one parking ticket.
+- `ticketId` uniquely identifies the ticket.
+- `issuedAt` records when the ticket was issued.
+- Ticket details are immutable after creation.
+- The ticket does not calculate parking fees or manage parking spot availability.
+- Ticket ID generation strategy is not finalized yet.
+
+### Individual UML — ParkingTicket
+
+```mermaid
+classDiagram
+    class ParkingTicket {
+        -str ticketId
+        -ParkingSession parkingSession
+        -datetime issuedAt
+    }
+```
+
+### Combined UML — Steps 1–6
+
+```mermaid
+classDiagram
+    class ParkingLot {
+        -str name
+        -List~ParkingFloor~ floors
+        +addFloor(floor: ParkingFloor) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getFloors() List~ParkingFloor~
+    }
+
+    class ParkingFloor {
+        -int floorNumber
+        -List~ParkingSpot~ parkingSpots
+        +addSpot(spot: ParkingSpot) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getSpots() List~ParkingSpot~
+    }
+
+    class ParkingSpot {
+        -int spotId
+        -bool isOccupied
+        +occupy() void
+        +release() void
+        +isAvailable() bool
+    }
+
+    class Vehicle {
+        -str registrationNumber
+        +getRegistrationNumber() str
+    }
+
+    class ParkingSession {
+        -int sessionId
+        -Vehicle vehicle
+        -ParkingSpot parkingSpot
+        -datetime entryTime
+        -Optional~datetime~ exitTime
+        +closeSession() void
+        +isActive() bool
+    }
+
+    class ParkingTicket {
+        -str ticketId
+        -ParkingSession parkingSession
+        -datetime issuedAt
+    }
+
+    ParkingLot "1" *-- "1..*" ParkingFloor : contains
+    ParkingFloor "1" *-- "0..*" ParkingSpot : contains
+    ParkingSession "0..*" --> "1" Vehicle : tracks
+    ParkingSession "0..*" --> "1" ParkingSpot : uses
+    ParkingTicket "1" --> "1" ParkingSession : identifies
+```
+# Parking Lot Management System — UML Design Steps 7–9
+
+## Step 7 — FeeCalculator
+
+### 1. Responsibility
+
+Calculate the parking fee for a completed parking session using its parking duration and the configured hourly rate.
+
+### 2. Design decisions
+
+- The hourly rate is stored as `Decimal` to avoid floating-point rounding errors in currency calculations.
+- Billing uses the **round-up rule**: any started hour is charged as a full hour.
+- Examples:
+  - 45 minutes = 1 hour charged.
+  - 1 hour 10 minutes = 2 hours charged.
+  - Exactly 2 hours = 2 hours charged.
+- The calculator uses the session's `entryTime` and `exitTime`.
+- A fee can only be calculated for a closed session. An active session has no final parking duration.
+- `FeeCalculator` calculates the fee only. It does not close sessions, release spots, or process payments.
+
+### 3. Individual UML
+
+```mermaid
+classDiagram
+    class FeeCalculator {
+        -Decimal hourlyRate
+        +calculateFee(session: ParkingSession) Decimal
+    }
+
+    FeeCalculator ..> ParkingSession : reads duration
+```
+
+### 4. Combined UML — Steps 1–7
+
+```mermaid
+classDiagram
+    class ParkingLot {
+        -str name
+        -List~ParkingFloor~ floors
+        +addFloor(floor: ParkingFloor) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getFloors() List~ParkingFloor~
+    }
+
+    class ParkingFloor {
+        -int floorNumber
+        -List~ParkingSpot~ parkingSpots
+        +addSpot(spot: ParkingSpot) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getSpots() List~ParkingSpot~
+    }
+
+    class ParkingSpot {
+        -int spotId
+        -bool isOccupied
+        +occupy() void
+        +release() void
+        +isAvailable() bool
+    }
+
+    class Vehicle {
+        -str registrationNumber
+        +getRegistrationNumber() str
+    }
+
+    class ParkingSession {
+        -int sessionId
+        -Vehicle vehicle
+        -ParkingSpot parkingSpot
+        -datetime entryTime
+        -Optional~datetime~ exitTime
+        +closeSession() void
+        +isActive() bool
+    }
+
+    class ParkingTicket {
+        -str ticketId
+        -ParkingSession parkingSession
+        -datetime issuedAt
+    }
+
+    class FeeCalculator {
+        -Decimal hourlyRate
+        +calculateFee(session: ParkingSession) Decimal
+    }
+
+    ParkingLot "1" *-- "1..*" ParkingFloor : contains
+    ParkingFloor "1" *-- "0..*" ParkingSpot : contains
+    ParkingSession "0..*" --> "1" Vehicle : tracks
+    ParkingSession "0..*" --> "1" ParkingSpot : uses
+    ParkingTicket "1" --> "1" ParkingSession : identifies
+    FeeCalculator ..> ParkingSession : reads duration
+```
+
+---
+
+## Step 8 — ParkingManagementService
+
+### 1. Responsibility
+
+Coordinate the vehicle-entry process: check whether the vehicle already has an active session, find an available spot, occupy it, create a parking session, and issue a ticket.
+
+### 2. Design decisions
+
+- The service coordinates existing domain classes; it does not replace their responsibilities.
+- It uses `ParkingLot.findAvailableSpot()` to find the first available spot according to the established floor and spot ordering.
+- If no spot is available, entry is rejected and no session or ticket is created.
+- If the vehicle already has an active session, a second entry is rejected.
+- When a spot is found, the service occupies it, creates a session, and creates one ticket for that session.
+- The service keeps the active sessions and issued tickets so it can check active vehicle sessions and find a ticket during exit.
+- Ticket ID generation is not finalized yet; the implementation must use one agreed unique-ID strategy.
+- The service does not calculate parking fees. That is the responsibility of `FeeCalculator`.
+
+### 3. Individual UML
+
+```mermaid
+classDiagram
+    class ParkingManagementService {
+        -ParkingLot parkingLot
+        -List~ParkingSession~ activeSessions
+        -List~ParkingTicket~ tickets
+        +parkVehicle(vehicle: Vehicle) ParkingTicket
+        +hasActiveSession(vehicle: Vehicle) bool
+    }
+
+    ParkingManagementService --> ParkingLot : uses
+    ParkingManagementService o-- ParkingSession : tracks active sessions
+    ParkingManagementService o-- ParkingTicket : stores issued tickets
+```
+
+### 4. Combined UML — Steps 1–8
+
+```mermaid
+classDiagram
+    class ParkingLot {
+        -str name
+        -List~ParkingFloor~ floors
+        +addFloor(floor: ParkingFloor) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getFloors() List~ParkingFloor~
+    }
+
+    class ParkingFloor {
+        -int floorNumber
+        -List~ParkingSpot~ parkingSpots
+        +addSpot(spot: ParkingSpot) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getSpots() List~ParkingSpot~
+    }
+
+    class ParkingSpot {
+        -int spotId
+        -bool isOccupied
+        +occupy() void
+        +release() void
+        +isAvailable() bool
+    }
+
+    class Vehicle {
+        -str registrationNumber
+        +getRegistrationNumber() str
+    }
+
+    class ParkingSession {
+        -int sessionId
+        -Vehicle vehicle
+        -ParkingSpot parkingSpot
+        -datetime entryTime
+        -Optional~datetime~ exitTime
+        +closeSession() void
+        +isActive() bool
+    }
+
+    class ParkingTicket {
+        -str ticketId
+        -ParkingSession parkingSession
+        -datetime issuedAt
+    }
+
+    class FeeCalculator {
+        -Decimal hourlyRate
+        +calculateFee(session: ParkingSession) Decimal
+    }
+
+    class ParkingManagementService {
+        -ParkingLot parkingLot
+        -List~ParkingSession~ activeSessions
+        -List~ParkingTicket~ tickets
+        +parkVehicle(vehicle: Vehicle) ParkingTicket
+        +hasActiveSession(vehicle: Vehicle) bool
+    }
+
+    ParkingLot "1" *-- "1..*" ParkingFloor : contains
+    ParkingFloor "1" *-- "0..*" ParkingSpot : contains
+    ParkingSession "0..*" --> "1" Vehicle : tracks
+    ParkingSession "0..*" --> "1" ParkingSpot : uses
+    ParkingTicket "1" --> "1" ParkingSession : identifies
+    FeeCalculator ..> ParkingSession : reads duration
+    ParkingManagementService --> ParkingLot : uses
+    ParkingManagementService o-- ParkingSession : tracks active sessions
+    ParkingManagementService o-- ParkingTicket : stores issued tickets
+```
+
+---
+
+## Step 9 — Exit operation
+
+### 1. Responsibility
+
+Complete a parking visit when a vehicle exits by finding the ticket, closing its parking session, calculating the parking fee, and releasing the occupied spot.
+
+### 2. Design decisions
+
+- The exit operation is a method of `ParkingManagementService`; a separate exit class is unnecessary for this interview-level design.
+- The service finds the ticket using its `ticketId`.
+- If the ticket does not exist, the exit request is rejected.
+- The service gets the associated `ParkingSession` from the ticket.
+- If the session is already closed, the exit request is rejected.
+- The service closes the session, calculates the fee using `FeeCalculator`, and releases the session's parking spot.
+- The fee is returned to the caller. Payment processing is outside the scope of this project.
+- The ticket remains as a record of the completed parking visit.
+- The exact ticket ID generation strategy remains to be decided before implementation.
+
+### 3. Individual UML
+
+```mermaid
+classDiagram
+    class ParkingManagementService {
+        -ParkingLot parkingLot
+        -List~ParkingSession~ activeSessions
+        -List~ParkingTicket~ tickets
+        -FeeCalculator feeCalculator
+        +parkVehicle(vehicle: Vehicle) ParkingTicket
+        +hasActiveSession(vehicle: Vehicle) bool
+        +exitVehicle(ticketId: str) Decimal
+    }
+
+    ParkingManagementService --> ParkingTicket : finds ticket
+    ParkingManagementService --> ParkingSession : closes session
+    ParkingManagementService --> FeeCalculator : calculates fee
+    ParkingManagementService --> ParkingSpot : releases spot
+```
+
+### 4. Combined UML — Steps 1–9
+
+```mermaid
+classDiagram
+    class ParkingLot {
+        -str name
+        -List~ParkingFloor~ floors
+        +addFloor(floor: ParkingFloor) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getFloors() List~ParkingFloor~
+    }
+
+    class ParkingFloor {
+        -int floorNumber
+        -List~ParkingSpot~ parkingSpots
+        +addSpot(spot: ParkingSpot) void
+        +findAvailableSpot() Optional~ParkingSpot~
+        +getSpots() List~ParkingSpot~
+    }
+
+    class ParkingSpot {
+        -int spotId
+        -bool isOccupied
+        +occupy() void
+        +release() void
+        +isAvailable() bool
+    }
+
+    class Vehicle {
+        -str registrationNumber
+        +getRegistrationNumber() str
+    }
+
+    class ParkingSession {
+        -int sessionId
+        -Vehicle vehicle
+        -ParkingSpot parkingSpot
+        -datetime entryTime
+        -Optional~datetime~ exitTime
+        +closeSession() void
+        +isActive() bool
+    }
+
+    class ParkingTicket {
+        -str ticketId
+        -ParkingSession parkingSession
+        -datetime issuedAt
+    }
+
+    class FeeCalculator {
+        -Decimal hourlyRate
+        +calculateFee(session: ParkingSession) Decimal
+    }
+
+    class ParkingManagementService {
+        -ParkingLot parkingLot
+        -List~ParkingSession~ activeSessions
+        -List~ParkingTicket~ tickets
+        -FeeCalculator feeCalculator
+        +parkVehicle(vehicle: Vehicle) ParkingTicket
+        +hasActiveSession(vehicle: Vehicle) bool
+        +exitVehicle(ticketId: str) Decimal
+    }
+
+    ParkingLot "1" *-- "1..*" ParkingFloor : contains
+    ParkingFloor "1" *-- "0..*" ParkingSpot : contains
+    ParkingSession "0..*" --> "1" Vehicle : tracks
+    ParkingSession "0..*" --> "1" ParkingSpot : uses
+    ParkingTicket "1" --> "1" ParkingSession : identifies
+    FeeCalculator ..> ParkingSession : reads duration
+    ParkingManagementService --> ParkingLot : uses
+    ParkingManagementService o-- ParkingSession : tracks active sessions
+    ParkingManagementService o-- ParkingTicket : stores issued tickets
+    ParkingManagementService --> FeeCalculator : uses
+    ParkingManagementService --> ParkingSpot : releases spot
+```
