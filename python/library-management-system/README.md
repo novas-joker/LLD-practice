@@ -802,7 +802,7 @@ erDiagram
     BOOK_COPIES ||--o{ LOANS : has_history
 
     BOOKS {
-        uuid id PK
+        string id PK
         string isbn UK
         string title
         string author
@@ -812,15 +812,15 @@ erDiagram
     }
 
     BOOK_COPIES {
-        uuid id PK
-        uuid book_id FK
+        string id PK
+        string book_id FK
         string barcode UK
         string status
         string location
     }
 
     MEMBERS {
-        uuid id PK
+        string id PK
         string name
         string email UK
         string membership_type
@@ -828,9 +828,9 @@ erDiagram
     }
 
     LOANS {
-        uuid id PK
-        uuid member_id FK
-        uuid copy_id FK
+        string id PK
+        string member_id FK
+        string copy_id FK
         datetime borrowed_at
         datetime due_at
         datetime returned_at
@@ -1217,18 +1217,3 @@ The implementation follows the same bottom-up process used in the Parking Lot LL
 - [ ] Unit and integration tests
 - [ ] Final design review
 
-## Current Development Status
-
-**Project:** Library Management System
-
-**Day:** 2
-
-**Current Phase:** Domain modelling
-
-**Current Step:** Step 1 — Book
-
-**Next action:** Finalize the `Book` class responsibility, attributes, methods, invariants, and UML before implementation.
-
----
-
-**Development rule:** Introduce one class at a time. Define its responsibility and design decisions, update its individual UML and combined UML, then implement and test it before moving to the next class.
