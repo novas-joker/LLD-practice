@@ -19,6 +19,7 @@ The README inside each project is the source of truth for that project's require
 | Project | Description | Status |
 |---|---|---|
 | [Parking Lot Management System](./python/parking-lot-management-system/README.md) | Interview-level parking lot design with vehicle entry, spot allocation, tickets, fee calculation, and spot release. | Requirements documented; UML in progress |
+| [Library Management System](./python/library-management-system/README.md) | Interview-level library design with book catalogue, physical copy management, member registration, borrowing policies, loan tracking, and book returns using SOLID principles and design patterns. | Requirements documented; UML in progress |
 
 ## Working Principles
 
