@@ -363,18 +363,24 @@ classDiagram
         +getLoanDuration() int
     }
 
-    class StudentBorrowingPolicy
-    class FacultyBorrowingPolicy
-
-    class BorrowingPolicyFactory {
-        +create(membershipType: MembershipType) BorrowingPolicy
+    class StudentBorrowingPolicy {
+        +getBorrowingLimit() int
+        +getLoanDuration() int
     }
 
-    BorrowingPolicy <|.. StudentBorrowingPolicy
-    BorrowingPolicy <|.. FacultyBorrowingPolicy
+    class FacultyBorrowingPolicy {
+        +getBorrowingLimit() int
+        +getLoanDuration() int
+    }
+
+    class BorrowingPolicyFactory {
+        +create(membershipType) BorrowingPolicy
+    }
+
+    StudentBorrowingPolicy ..|> BorrowingPolicy
+    FacultyBorrowingPolicy ..|> BorrowingPolicy
     BorrowingPolicyFactory ..> BorrowingPolicy : creates
 ```
-
 ### Step 7 — Repository Interfaces
 
 **Responsibility:** Define persistence contracts for catalogue books, physical copies, members, and loans. Application services depend on these abstractions rather than concrete database implementations.
@@ -418,32 +424,33 @@ classDiagram
 
 **Patterns/principles:** Repository Pattern and Dependency Inversion Principle.
 
+
 ```mermaid
 classDiagram
     class BookRepository {
         <<interface>>
-        +saveBook(book: Book) void
-        +findBookById(bookId: UUID) Optional~Book~
-        +findBookByIsbn(isbn: str) Optional~Book~
-        +searchBooks(criteria) List~Book~
-        +saveCopy(copy: BookCopy) void
-        +findCopyById(copyId: UUID) Optional~BookCopy~
+        +saveBook(book) void
+        +findBookById(bookId) Optional
+        +findBookByIsbn(isbn) Optional
+        +searchBooks(criteria) List
+        +saveCopy(copy) void
+        +findCopyById(copyId) Optional
     }
 
     class MemberRepository {
         <<interface>>
-        +save(member: Member) void
-        +findById(memberId: UUID) Optional~Member~
-        +findByEmail(email: str) Optional~Member~
+        +save(member) void
+        +findById(memberId) Optional
+        +findByEmail(email) Optional
     }
 
     class LoanRepository {
         <<interface>>
-        +save(loan: Loan) void
-        +findById(loanId: UUID) Optional~Loan~
-        +getActiveLoans(memberId: UUID) List~Loan~
-        +getLoanHistory(memberId: UUID) List~Loan~
-        +findActiveLoanByCopyId(copyId: UUID) Optional~Loan~
+        +save(loan) void
+        +findById(loanId) Optional
+        +getActiveLoans(memberId) List
+        +getLoanHistory(memberId) List
+        +findActiveLoanByCopyId(copyId) Optional
     }
 ```
 
@@ -471,10 +478,10 @@ classDiagram
 classDiagram
     class BookService {
         -BookRepository bookRepository
-        +addBook(book: Book) Book
-        +getBook(bookId: UUID) Book
-        +searchBooks(criteria) List~Book~
-        +addCopy(bookId: UUID, copy: BookCopy) BookCopy
+        +addBook(book) Book
+        +getBook(bookId) Book
+        +searchBooks(criteria) List
+        +addCopy(bookId, copy) BookCopy
     }
 
     class BookRepository {
@@ -507,9 +514,9 @@ classDiagram
 classDiagram
     class MemberService {
         -MemberRepository memberRepository
-        +registerMember(member: Member) Member
-        +getMember(memberId: UUID) Member
-        +deactivateMember(memberId: UUID) void
+        +registerMember(member) Member
+        +getMember(memberId) Member
+        +deactivateMember(memberId) void
     }
 
     class MemberRepository {
@@ -553,7 +560,7 @@ classDiagram
         -BookRepository bookRepository
         -LoanRepository loanRepository
         -BorrowingPolicyFactory policyFactory
-        +borrow(memberId: UUID, copyId: UUID) Loan
+        +borrow(memberId, copyId) Loan
     }
 
     class MemberRepository {
@@ -569,13 +576,13 @@ classDiagram
     }
 
     class BorrowingPolicyFactory {
-        +create(membershipType: MembershipType) BorrowingPolicy
+        +create(membershipType) BorrowingPolicy
     }
 
-    BorrowService --> MemberRepository : validates member
-    BorrowService --> BookRepository : checks and updates copy
-    BorrowService --> LoanRepository : checks and saves loan
-    BorrowService --> BorrowingPolicyFactory : obtains policy
+    BorrowService --> MemberRepository : validates
+    BorrowService --> BookRepository : checks copy
+    BorrowService --> LoanRepository : saves loan
+    BorrowService --> BorrowingPolicyFactory : gets policy
 ```
 
 ### Step 11 — ReturnService
@@ -601,22 +608,23 @@ classDiagram
 
 ```mermaid
 classDiagram
-    class ReturnService {
-        -LoanRepository loanRepository
-        -BookRepository bookRepository
-        +returnBook(loanId: UUID) Loan
+    class BorrowService {
+        -memberRepository
+        -bookRepository
+        -loanRepository
+        -policyFactory
+        +borrow(memberId, copyId)
     }
 
-    class LoanRepository {
-        <<interface>>
-    }
+    class MemberRepository
+    class BookRepository
+    class LoanRepository
+    class BorrowingPolicyFactory
 
-    class BookRepository {
-        <<interface>>
-    }
-
-    ReturnService --> LoanRepository : finds and closes loan
-    ReturnService --> BookRepository : releases copy
+    BorrowService --> MemberRepository
+    BorrowService --> BookRepository
+    BorrowService --> LoanRepository
+    BorrowService --> BorrowingPolicyFactory
 ```
 
 ## Combined UML — Steps 1–11
@@ -624,124 +632,104 @@ classDiagram
 ```mermaid
 classDiagram
     class Book {
-        -UUID bookId
-        -str isbn
-        -str title
-        -str author
-        -Optional~str~ category
-        -Optional~str~ publisher
-        -Optional~int~ publicationYear
-        +updateMetadata(...) void
-        +getDetails() BookDetails
+        -bookId
+        -isbn
+        -title
+        -author
+        -category
+        -publisher
+        -publicationYear
+        +updateMetadata()
+        +getDetails()
     }
 
     class BookCopy {
-        -UUID copyId
-        -UUID bookId
-        -str barcode
-        -CopyStatus status
-        -Optional~str~ location
-        +markBorrowed() void
-        +markAvailable() void
-        +isAvailable() bool
+        -copyId
+        -bookId
+        -barcode
+        -status
+        -location
+        +markBorrowed()
+        +markAvailable()
+        +isAvailable()
     }
 
     class Member {
-        -UUID memberId
-        -str name
-        -str email
-        -MembershipType membershipType
-        -MemberStatus status
-        +activate() void
-        +deactivate() void
-        +isActive() bool
+        -memberId
+        -name
+        -email
+        -membershipType
+        -status
+        +activate()
+        +deactivate()
+        +isActive()
     }
 
     class Loan {
-        -UUID loanId
-        -UUID memberId
-        -UUID copyId
-        -datetime borrowedAt
-        -datetime dueAt
-        -Optional~datetime~ returnedAt
-        -LoanStatus status
-        +close(returnedAt: datetime) void
-        +isActive() bool
-        +isOverdue(now: datetime) bool
+        -loanId
+        -memberId
+        -copyId
+        -borrowedAt
+        -dueAt
+        -returnedAt
+        -status
+        +close()
+        +isActive()
+        +isOverdue()
     }
 
     class BorrowingPolicy {
-        <<interface>>
-        +getBorrowingLimit() int
-        +getLoanDuration() int
+        +getBorrowingLimit()
+        +getLoanDuration()
     }
 
     class StudentBorrowingPolicy
     class FacultyBorrowingPolicy
 
     class BorrowingPolicyFactory {
-        +create(membershipType: MembershipType) BorrowingPolicy
+        +create()
     }
 
-    class BookRepository {
-        <<interface>>
-        +saveBook(book: Book) void
-        +findBookById(bookId: UUID) Optional~Book~
-        +searchBooks(criteria) List~Book~
-        +saveCopy(copy: BookCopy) void
-        +findCopyById(copyId: UUID) Optional~BookCopy~
-    }
-
-    class MemberRepository {
-        <<interface>>
-        +save(member: Member) void
-        +findById(memberId: UUID) Optional~Member~
-    }
-
-    class LoanRepository {
-        <<interface>>
-        +save(loan: Loan) void
-        +findById(loanId: UUID) Optional~Loan~
-        +getActiveLoans(memberId: UUID) List~Loan~
-        +getLoanHistory(memberId: UUID) List~Loan~
-    }
+    class BookRepository
+    class MemberRepository
+    class LoanRepository
 
     class BookService {
-        -BookRepository bookRepository
-        +addBook(book: Book) Book
-        +getBook(bookId: UUID) Book
-        +searchBooks(criteria) List~Book~
-        +addCopy(bookId: UUID, copy: BookCopy) BookCopy
+        -bookRepository
+        +addBook()
+        +getBook()
+        +searchBooks()
+        +addCopy()
     }
 
     class MemberService {
-        -MemberRepository memberRepository
-        +registerMember(member: Member) Member
-        +getMember(memberId: UUID) Member
-        +deactivateMember(memberId: UUID) void
+        -memberRepository
+        +registerMember()
+        +getMember()
+        +deactivateMember()
     }
 
     class BorrowService {
-        -MemberRepository memberRepository
-        -BookRepository bookRepository
-        -LoanRepository loanRepository
-        -BorrowingPolicyFactory policyFactory
-        +borrow(memberId: UUID, copyId: UUID) Loan
+        -memberRepository
+        -bookRepository
+        -loanRepository
+        -policyFactory
+        +borrow()
     }
 
     class ReturnService {
-        -LoanRepository loanRepository
-        -BookRepository bookRepository
-        +returnBook(loanId: UUID) Loan
+        -loanRepository
+        -bookRepository
+        +returnBook()
     }
 
-    Book "1" --> "0..*" BookCopy : has copies
-    Member "1" --> "0..*" Loan : borrowing history
-    BookCopy "1" --> "0..*" Loan : loan history
+    Book "1" --> "0..*" BookCopy
+    Member "1" --> "0..*" Loan
+    BookCopy "1" --> "0..*" Loan
 
     BorrowingPolicy <|.. StudentBorrowingPolicy
     BorrowingPolicy <|.. FacultyBorrowingPolicy
-    BorrowingPolicyFactory ..> BorrowingPolicy : creates
+    BorrowingPolicyFactory ..> BorrowingPolicy
 
     BookService --> BookRepository
     MemberService --> MemberRepository
