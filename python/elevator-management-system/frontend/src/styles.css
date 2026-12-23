@@ -1,0 +1,141 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #edf1f7;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  background: #edf1f7;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 18px;
+  background: #172033;
+  color: white;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 14px; }
+.brand-mark {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 12px; background: #ffb84d; color: #172033; font-weight: 900;
+}
+.brand strong, .brand small { display: block; }
+.brand small { color: #9da8bd; margin-top: 2px; }
+
+.control-panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #303a50;
+  border-radius: 14px;
+  background: #202940;
+}
+.control-panel label { display: grid; gap: 6px; color: #bdc7da; font-size: 13px; }
+.control-panel select, .control-panel input {
+  width: 100%; border: 1px solid #46516a; border-radius: 8px;
+  background: #141b2c; color: white; padding: 9px 10px;
+}
+.control-panel form { display: grid; gap: 10px; }
+.control-panel form button, .button-row button {
+  border: 0; border-radius: 8px; padding: 10px; background: #ffb84d; color: #172033; font-weight: 800;
+}
+.control-panel button:disabled { opacity: .45; cursor: not-allowed; }
+.button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.eyebrow { margin: 0; color: #ffb84d; text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 800; }
+
+.health { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 8px; }
+.health-dot { width: 9px; height: 9px; border-radius: 50%; background: #50d890; box-shadow: 0 0 10px #50d890; }
+.health-dot.offline { background: #ff6677; box-shadow: 0 0 10px #ff6677; }
+.health strong, .health small { display: block; }
+.health small { color: #9da8bd; margin-top: 2px; }
+
+.workspace { min-width: 0; padding: 28px 32px; }
+.workspace header { height: 66px; display: flex; align-items: flex-start; justify-content: space-between; }
+.workspace header h1 { margin: 5px 0 0; font-size: 29px; }
+.workspace header .eyebrow { color: #7a879f; }
+.message {
+  border: 1px solid #dce2ec; border-radius: 999px; background: white; color: #46516a;
+  padding: 8px 12px;
+}
+
+.simulator-layout { display: grid; grid-template-columns: minmax(520px, 1fr) 260px; gap: 22px; height: calc(100vh - 122px); min-height: 620px; }
+.building {
+  position: relative;
+  min-width: 520px;
+  overflow: hidden;
+  border: 1px solid #d8deea;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fbfcff, #f3f6fb);
+  box-shadow: 0 12px 35px rgba(31, 42, 68, .08);
+}
+.floor-grid { position: absolute; inset: 22px 0 34px 0; display: grid; grid-template-rows: repeat(var(--floor-count), 1fr); }
+.floor-row { display: grid; grid-template-columns: 48px 1fr; align-items: center; }
+.floor-label { text-align: center; color: #7d889c; font-size: 12px; font-weight: 800; }
+.floor-line { height: 1px; background: #dfe4ed; }
+
+.shafts { position: absolute; left: 48px; right: 28px; top: 22px; bottom: 34px; display: grid; grid-template-columns: repeat(4, 1fr); }
+.shaft { position: relative; border-left: 1px solid #bac4d4; border-right: 1px solid #bac4d4; margin: 0 12px; background: rgba(207, 216, 229, .18); }
+.shaft-label { position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%); color: #67738a; font-weight: 800; }
+.lift {
+  position: absolute;
+  left: 10%; width: 80%; height: 58px;
+  display: grid; grid-template-columns: 1fr 24px; align-items: center;
+  border: 3px solid #687895; border-radius: 8px;
+  background: #dce4ef; color: #172033;
+  box-shadow: 0 5px 12px rgba(23, 32, 51, .18);
+  transition: bottom .35s ease;
+  z-index: 3;
+}
+.lift span { font-size: 18px; letter-spacing: 2px; }
+.lift strong { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #172033; color: white; font-size: 11px; }
+.lift.door-open { border-color: #4cb67a; background: #eefaf4; }
+.lift.unavailable { border-color: #c95d67; background: #f8e9eb; filter: grayscale(.6); }
+
+.status-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  border: 1px solid #d8deea;
+  border-radius: 18px;
+  background: white;
+  padding: 18px;
+}
+.status-panel h2, .status-panel h3 { margin: 0; }
+.car-status { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.car-status div { min-height: 62px; display: grid; align-content: center; gap: 4px; border-radius: 10px; background: #f3f6fa; padding: 10px; }
+.car-status span { color: #7d889c; font-size: 11px; text-transform: uppercase; }
+.car-status strong { font-size: 14px; }
+.status-panel button { width: 100%; border-radius: 9px; padding: 10px; font-weight: 800; }
+.status-panel .primary { border: 0; background: #ffb84d; color: #172033; }
+.status-panel .danger { border: 1px solid #e5a1a8; background: #fff8f8; color: #a33c47; }
+.status-panel button:disabled { opacity: .45; cursor: not-allowed; }
+
+.request-list { display: grid; gap: 7px; border-top: 1px solid #edf0f5; padding-top: 12px; }
+.request-list h3 { margin-bottom: 3px; }
+.request-list p { color: #8993a5; font-size: 12px; }
+.request-row { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 6px; border-radius: 8px; background: #f5f7fb; padding: 8px; }
+.request-row.destination { background: #fff6e5; }
+.request-row span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #172033; color: white; font-size: 11px; }
+.request-row small { color: #7d889c; }
+
+@media (max-width: 980px) {
+  .app-shell { grid-template-columns: 220px 1fr; }
+  .workspace { padding: 20px; }
+  .simulator-layout { grid-template-columns: 1fr 220px; }
+  .building { min-width: 420px; }
+  .shaft { margin: 0 6px; }
+}
